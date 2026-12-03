@@ -1,0 +1,27 @@
+![Advent of Code](./aoc-2026.jpg)
+# Advent of Code 2026
+Progress and quick overview of completed puzzles  
+_Run `python3 2026.py readme` to refresh this file._  
+
+Run `python3 2026.py all stat` to run the puzzles and print the below statistics.
+
+## Notes
+- Inputs in `input/<day>.txt` and stats are kept in `2026_stat.json` by the framework
+- Animated solutions: XXX `2026_04_anim.py`, `2026_09_anim.py`
+- The animations use pygame  
+  install if necessary  
+  ```
+  python -m venv .venv   
+  source .venv/bin/activate
+  pip install -r requirements.txt
+  ```
+
+## Puzzle statistics
+
+       Advent of Code 2026                               Tests [run time]  Puzzle [Difficulty, work time, run time]      lessons learned
+       ---------------------------------------------------------------------------------------------------------------------------------------
+       2026-01 Day 1: Dusty Shed - Elvelist counting                     0.001s   D1  0:07    0.000s   List Counter & reduce
+       2026-02 Day 2: Fulminating Farmland - Robowalk optimization       0.000s   D1  0:20    0.000s   Index, sort with custom order
+       2026-03 Day 03: Foggy Forest - rotated squares                    0.001s   D2  0:40    0.366s   Thinking in rotations
+       ---------------------------------------------------------------------------------------------------------------------------------------
+       Advent of Code 2026 Total:   work 1h7m,   runtime 0 seconds
