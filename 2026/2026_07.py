@@ -1,5 +1,7 @@
 #!python3
 '''AoC 2026 Day 07'''
+import sys
+
 from grid import Grid
 #############
 CONFIG = {
@@ -35,6 +37,7 @@ D is between E and B
 locations = {}
 between = {}
 relative = {}
+away = {}
 
 def parse_locations(aoc_input):
     for line in aoc_input.splitlines():
@@ -53,7 +56,12 @@ def parse_locations(aoc_input):
             name, rest = line.split(' is between ')
             a, _, b = rest.split()
             between[name] = (a, b)
-    return locations, between, relative
+            away[b] = (a, name)
+            away[a] = (b, name)
+        else:
+            raise ValueError(f"Unrecognized line format: {line}")
+    return locations, between, relative, away
+
 
 def finditem(name):
     if name in locations:
@@ -76,26 +84,58 @@ def finditem(name):
             print(f"Finding {name} at {dx},{dy} from {ref} at {ref_loc}")
             locations[name] = (rx + dx, ry + dy)
             return (rx + dx, ry + dy)
+    # if name in away:
+    #     a, b = away[name]
+    #     a_loc = finditem(a)
+    #     b_loc = finditem(b)
+    #     if a_loc and b_loc:
+    #         ax, ay = a_loc
+    #         bx, by = b_loc
+    #         loc = (bx+bx-ax , by+by-ay) 
+    #         print(f"Finding {name} away from {a} at {a_loc} and {b} at {b_loc}")
+    #         locations[name] = loc
+    #         return loc
     return None
 
 def find_rest():
     for name in list(between.keys()) + list(relative.keys()):
         finditem(name)
 
+def resolve_away():
+    resolved = False
+    for name in list(away.keys()):
+        if name in locations: continue
+        a, b = away[name]
+        loc_a = finditem(a)
+        loc_b = finditem(b)
+        if loc_a is not None and loc_b is not None:
+            ax, ay = loc_a
+            bx, by = loc_b
+            loc = (bx+bx-ax , by+by-ay)
+            print(f"Resolving {name} away from {a} at {loc_a} and {b} at {loc_b}")
+            locations[name] = loc
+            resolved = True
+    return resolved
+        
+        
+
 def solve(aoc_input, part1=True, part2=True, attr=None) :
-    global locations, between, relative
+    global locations, between, relative, away
     locations = {}
     between = {}
     relative = {}
-    locations, between, relative = parse_locations(aoc_input)
+    away = {}
+    locations, between, relative, away = parse_locations(aoc_input)
     print("\nlocations:", locations)
     print("\nbetween:", between)
     print("\nrelative:", relative)
+    print("\naway:", away)
 
     loc = finditem('SHOVEL')
     p1_result = f"{loc[0]},{loc[1]}" if loc else None
 
-    #find_rest()
+
+    while resolve_away(): find_rest()
     #print("\nlocations:", locations)
 
     # last = 0
@@ -117,10 +157,13 @@ def solve(aoc_input, part1=True, part2=True, attr=None) :
     #         g.set((grid_x, grid_y), '#')
 # JBH is between X and WMJVQ
     # print(g)
-    #JBH = finditem('JBH')
-    #WMJVQ = finditem('WMJVQ')
-    #print(f"JBH: {JBH}, WMJVQ: {WMJVQ}")
-    p2_result = 0
+    JBH = finditem('JBH')
+    WMJVQ = finditem('WMJVQ')
+    print(f"JBH: {JBH}, WMJVQ: {WMJVQ}")
+    sys.setrecursionlimit(10000)
+    loc_X = finditem('X')
+    print(f"loc_X: {loc_X}")
+    p2_result = f"{loc_X[0]},{loc_X[1]}" if loc_X else None
     return p1_result, p2_result
 
 
