@@ -1,25 +1,25 @@
 #!python3
 '''AoC 2026 Day 07'''
-import sys
+import z3
 
-from grid import Grid
+#from grid import Grid
 #############
 CONFIG = {
-    'year'          :   '2026',
-    'day'           :   '07',
-    'url'           :   'https://adventofcode.com/2026/day/07',
-    'name'          :   "Day 07: Lava Flows - ",
-    'difficulty'    :   'Dx',
-    'learned'       :   '',
-    't_used'        :   '',
-    'result_p1'     :   '11331,11094',
-    'result_p2'     :   None,
+   'year'          :   '2026',
+   'day'           :   '07',
+   'url'           :   'https://adventofcode.com/2026/day/07',
+   'name'          :   "Day 07: Lava Flows - ",
+   'difficulty'    :   'Dx',
+   'learned'       :   '',
+   't_used'        :   '',
+   'result_p1'     :   '11331,11094',
+   'result_p2'     :   '19932,13975',
 }
 #############
 TESTS = [
- {
-        'name'  : 'test-1',
-        'input' : '''A is at 10606,13707
+{
+       'name'  : 'test-1',
+       'input' : '''A is at 10606,13707
 B is +17,-161 from A
 C is -91,+60 from D
 E is at 10379,13888
@@ -28,151 +28,195 @@ SHOVEL is between F and C
 F is at 9960,13817
 D is between E and B
 ''',
-        'p1' : '10185,13797',
-        'p2' : None,
+       'p1' : '10185,13797', #(10185, 13797)
+       'p2' : None,
 },
 ]
-(11551, 11479) 
 #################
-locations = {}
-between = {}
-relative = {}
-away = {}
 
-def parse_locations(aoc_input):
-    for line in aoc_input.splitlines():
-        if ' is at ' in line:
-            name, rest = line.split(' is at ')
-            x, y = map(int, rest.split(','))
-            locations[name] = (x, y)
-        elif ' is +' in line or ' is -' in line:
-            name, rest = line.split(' is ')
-            d, _, ref = rest.split()
-            dx, dy = d.split(',')
-            dx = int(dx.replace('+', ''))
-            dy = int(dy.replace('+', ''))
-            relative[name] = (dx, dy, ref)
-        elif ' is between ' in line:
-            name, rest = line.split(' is between ')
-            a, _, b = rest.split()
-            between[name] = (a, b)
-            away[b] = (a, name)
-            away[a] = (b, name)
-        else:
-            raise ValueError(f"Unrecognized line format: {line}")
-    return locations, between, relative, away
+# Create all instructions into a list
+# Also create 'reverse' instructions for relative and between types
+def parse_instructions(aoc_input):
+   instructions = []
+   all_names = set()
+
+   for line in aoc_input.splitlines():
+       match line.split():
+           case [name, 'is', 'at', xy]:
+               x, y = map(int, xy.split(','))
+               instructions.append({ 'id': name, 'type': 'at', 'loc': (x, y)})
+               all_names.add(name)
+
+           case [name, 'is', d, 'from', ref]:
+               dx, dy = map(int, d.split(','))
+               instructions.append({ 'id': name, 'type': 'relative', 'dx': dx, 'dy': dy, 'ref': ref })
+               # These reverse instructions helped some, but not enough for part 2
+               #instructions.append({ 'id': ref,  'type': 'relative', 'dx': -dx, 'dy': -dy, 'ref': name })
+               all_names.add(name)
+               all_names.add(ref)
+
+           case [name, 'is', 'between', a, 'and', b]:
+               instructions.append({ 'id': name, 'type': 'between', 'ref1': a, 'ref2': b })
+               # These reverse instructions helped some, but not enough for part 2
+               #instructions.append({ 'id': b,    'type': 'away',    'ref1': a, 'ref2': name })
+               #instructions.append({ 'id': a,    'type': 'away',    'ref1': b, 'ref2': name })
+               all_names.add(name)
+               all_names.add(a)
+               all_names.add(b)
+
+           case _:
+               raise ValueError(f"Unrecognized line format: {line}")
+   
+   return instructions, all_names
 
 
-def finditem(name):
-    if name in locations:
-        return locations[name]
-    if name in between:
-        a, b = between[name]
-        a_loc = finditem(a)
-        b_loc = finditem(b)
-        if a_loc and b_loc:
-            ax, ay = a_loc
-            bx, by = b_loc
-            print(f"Finding {name} between {a} at {a_loc} and {b} at {b_loc}")
-            locations[name] = ((ax + bx) // 2, (ay + by) // 2)
-            return ((ax + bx) // 2, (ay + by) // 2)
-    if name in relative:
-        dx, dy, ref = relative[name]
-        ref_loc = finditem(ref)
-        if ref_loc:
-            rx, ry = ref_loc
-            print(f"Finding {name} at {dx},{dy} from {ref} at {ref_loc}")
-            locations[name] = (rx + dx, ry + dy)
-            return (rx + dx, ry + dy)
-    # if name in away:
-    #     a, b = away[name]
-    #     a_loc = finditem(a)
-    #     b_loc = finditem(b)
-    #     if a_loc and b_loc:
-    #         ax, ay = a_loc
-    #         bx, by = b_loc
-    #         loc = (bx+bx-ax , by+by-ay) 
-    #         print(f"Finding {name} away from {a} at {a_loc} and {b} at {b_loc}")
-    #         locations[name] = loc
-    #         return loc
-    return None
+# Run all instructions and locate what we can.
+# Call this function iteratively until no more locations can be found
+def check_all_instructions(locations, instructions):
+   found = []
+   for instr in instructions:
 
-def find_rest():
-    for name in list(between.keys()) + list(relative.keys()):
-        finditem(name)
+       name = instr['id']
+       loc = None
 
-def resolve_away():
-    resolved = False
-    for name in list(away.keys()):
-        if name in locations: continue
-        a, b = away[name]
-        loc_a = finditem(a)
-        loc_b = finditem(b)
-        if loc_a is not None and loc_b is not None:
-            ax, ay = loc_a
-            bx, by = loc_b
-            loc = (bx+bx-ax , by+by-ay)
-            print(f"Resolving {name} away from {a} at {loc_a} and {b} at {loc_b}")
-            locations[name] = loc
-            resolved = True
-    return resolved
-        
-        
+       if instr['type'] == 'at':
+           loc = instr['loc']
+
+       elif instr['type'] == 'relative':
+           ref = instr['ref']
+           if ref in locations:
+               loc = (locations[ref][0] + instr['dx'], locations[ref][1] + instr['dy'])
+
+       elif instr['type'] == 'between':
+           ref1 = instr['ref1']
+           ref2 = instr['ref2']
+           if (ref1 in locations) and (ref2 in locations):
+               loc = ((locations[ref1][0] + locations[ref2][0]) // 2,
+                      (locations[ref1][1] + locations[ref2][1]) // 2)
+
+       elif instr['type'] == 'away':
+           ref1 = instr['ref1']
+           ref2 = instr['ref2']
+           if (ref1 in locations) and (ref2 in locations):
+               loc = (locations[ref2][0] + (locations[ref2][0] - locations[ref1][0]),
+                      locations[ref2][1] + (locations[ref2][1] - locations[ref1][1]))
+
+       elif instr['type'] == 'equal':
+           ref = instr['ref']
+           if ref in locations:
+               loc = locations[ref]
+
+       else:
+           raise ValueError(f"Unrecognized instruction type: {instr['type']}")
+
+       if loc:
+           if name not in locations:
+               locations[name] = loc
+               found.append(name)
+           else:
+               if locations[name] != loc:
+                   raise ValueError(f"Conflicting location for {name}: {locations[name]} vs {loc}")
+               #print(f"Location for {name} CONFIRMED: {locations[name]}")
+   return found
+
+
+# Check whether some points have to be equal based on the instructions
+# This could help find more locations
+def find_equal_instructions(instructions):
+   equal_points = []
+   for instr in instructions:
+       name = instr['id']
+       for check in instructions:
+           if check['id'] == name: continue
+           elif instr['type'] == 'relative' and check['type'] == 'relative' and instr['ref'] == check['ref'] and instr['dx'] == check['dx'] and instr['dy'] == check['dy']:
+               equal_points.append((name, check['id']))
+           elif instr['type'] == 'between' and check['type'] == 'between' and instr['ref1'] == check['ref1'] and instr['ref2'] == check['ref2']:
+               equal_points.append((name, check['id']))
+           elif instr['type'] == 'away' and check['type'] == 'away' and instr['ref1'] == check['ref1'] and instr['ref2'] == check['ref2']:
+               equal_points.append((name, check['id']))
+   return equal_points
+
+
+#############
+# Part 2: resorting to Z3 solver after trying all else that came to mind. Not really satisfying...
+
+# Z3 Real-helper
+def xv(name): return z3.Real(f'X_{name}')
+def yv(name): return z3.Real(f'Y_{name}')
+
+# Create solver equations for the instruction list
+def generate_solver(instructions):
+    S = z3.Solver()
+    for instr in instructions:
+        name = instr['id']
+        if instr['type'] == 'at':
+            x, y = instr['loc']
+            S.add(xv(name) == x)
+            S.add(yv(name) == y)
+        elif instr['type'] == 'relative':
+            ref = instr['ref']
+            dx = instr['dx']
+            dy = instr['dy']
+            S.add(xv(name) == xv(ref) + dx)
+            S.add(yv(name) == yv(ref) + dy)
+        elif instr['type'] == 'between':
+            a = instr['ref1']
+            b = instr['ref2']
+            S.add(xv(name) == (xv(a) + xv(b)) / 2)
+            S.add(yv(name) == (yv(a) + yv(b)) / 2)
+        # The 'derived' instructions would only over-specify the solution and are not strictly necessary for the solver.
+        # elif instr['type'] == 'away':
+        #     ref1 = instr['ref1']
+        #     ref2 = instr['ref2']
+        #     S.add(xv(name) == xv(ref2) + (xv(ref2) - xv(ref1)))
+        #     S.add(yv(name) == yv(ref2) + (yv(ref2) - yv(ref1)))
+        # elif instr['type'] == 'equal':
+        #     ref = instr['ref']
+        #     S.add(xv(name) == xv(ref))
+        #     S.add(yv(name) == yv(ref))
+    if S.check() == z3.unsat:
+        raise ValueError(f"Solver is unsatisfiable")
+
+    return S
+#############
 
 def solve(aoc_input, part1=True, part2=True, attr=None) :
-    global locations, between, relative, away
     locations = {}
-    between = {}
-    relative = {}
-    away = {}
-    locations, between, relative, away = parse_locations(aoc_input)
-    print("\nlocations:", locations)
-    print("\nbetween:", between)
-    print("\nrelative:", relative)
-    print("\naway:", away)
-
-    loc = finditem('SHOVEL')
-    p1_result = f"{loc[0]},{loc[1]}" if loc else None
+    instructions, all_names = parse_instructions(aoc_input)
+    S = generate_solver(instructions)
 
 
-    while resolve_away(): find_rest()
-    #print("\nlocations:", locations)
+    # Create more criteria: deduce equal points from existing instructions
+    # ...did help some, but not enoug...
+    # equal_points = find_equal_instructions(instructions)
+    # for name1, name2 in equal_points:
+    #     instructions.append({'id': name2, 'type': 'equal', 'ref': name1})
+    #     instructions.append({'id': name1, 'type': 'equal', 'ref': name2})
 
-    # last = 0
-    # for name, loc in sorted(locations.items(), key=lambda item: item[1][1]):
-    #     print(f"y {loc}   {loc[1] - last:4} - {name}")
-    #     last = loc[1]
+    # Iteratively check all instructions and update locations until no more can be found
+    while found := check_all_instructions(locations, instructions):
+        instructions = [instr for instr in instructions if instr['id'] not in found]
+        #print(f"Found locations: {len(found)}. Remaining instructions: {len(instructions)}")
+    #print(f"Final found locations: {len(locations)}, remaining locations: {len(all_names) - len(locations)}")
 
-    offset_x = 19000
-    offset_y = 13000
-    factor = 2
-    size_x = 1000
-    size_y = 1000
+    # This is enough to find the shovel, but unfortunately nothing helped to pinpoint the rest of the locations containing 'X'
+    p1_result = f"{locations['SHOVEL'][0]},{locations['SHOVEL'][1]}" if 'SHOVEL' in locations else None
 
-    # g = Grid(size_x, size_y, '.')
-    # for x,y in locations.values():
-    #     grid_x = (x - offset_x) // factor
-    #     grid_y = (y - offset_y) // factor
-    #     if g.valid((grid_x, grid_y)):
-    #         g.set((grid_x, grid_y), '#')
-# JBH is between X and WMJVQ
-    # print(g)
-    JBH = finditem('JBH')
-    WMJVQ = finditem('WMJVQ')
-    print(f"JBH: {JBH}, WMJVQ: {WMJVQ}")
-    sys.setrecursionlimit(10000)
-    loc_X = finditem('X')
-    print(f"loc_X: {loc_X}")
-    p2_result = f"{loc_X[0]},{loc_X[1]}" if loc_X else None
+    # Resorting to Z3 solver to find the remaining locations
+    M = S.model()
+    #print(f"{M[xv('SHOVEL')]},{M[yv('SHOVEL')]}")
+    #print(f"{M[xv('X')]},{M[yv('X')]}")
+    p2_result = f"{M[xv('X')]},{M[yv('X')]}" if part2 else None
+
     return p1_result, p2_result
 
 
 #############
 if __name__ == '__main__' :
-    import sys
-    import aoc
-    puzzle = sys.modules[__name__]
+   import sys
+   import aoc
+   puzzle = sys.modules[__name__]
 
-    aoc.init(puzzle)
-    aoc.run_tests(puzzle)
-    aoc.run_puzzle(puzzle)
+   aoc.init(puzzle)
+   aoc.run_tests(puzzle)
+   aoc.run_puzzle(puzzle)
