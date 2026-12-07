@@ -50,7 +50,7 @@ python 2015.py stat
 ```
 
 
-## 2024 Python
+## 2024, 2025, 2026 Python
 ```
 cd $AOC/2024
 python 2024_01.py
@@ -58,6 +58,8 @@ python 2024_01.py
 python 2024.py 01 02 03
 python 2024.py all stat
 ```
+  * [2025](2025/README.md)
+  * [2026](2026/README.md)
 
 ## 2016 Python
 ```
@@ -94,11 +96,11 @@ done
 Adding second repo:
 - create personal access token on Github
 - create aoc repo on github -> adentofcode.git
-- add remote, use token as password when asked (gets saved somewhere in MacOs)
+- add remote, use token as password when asked (plaintext token in .git/config)
 ```
 git config http.postBuffer 524288000 # some side-band connection break otherwise
 
-git remote add gh https://marvlabs@github.com/marvlabs/adventofcode.git 
+git remote add gh https://marvlabs:<TOKEN>@github.com/marvlabs/adventofcode.git 
 git remote -v
 
 # Necessary? should not on empty repo

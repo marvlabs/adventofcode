@@ -90,6 +90,48 @@ class Grid:
     def neighbour_pos(self, pos):
         return { dir: step(pos, dir) for dir in _DIR8.keys() }
 
+
+    def rotate(self, clockwise=True):
+        g_new = Grid(self.dim_y, self.dim_x)
+        for y in range(self.dim_y):
+            for x in range(self.dim_x):
+                if clockwise:
+                    g_new.set((self.dim_y-1-y, x), self.get((x, y)))
+                else:
+                    g_new.set((y, self.dim_x-1-x), self.get((x, y)))
+        return g_new
+
+    def flip(self, horizontal=True):
+        g_new = Grid(self.dim_x, self.dim_y)
+        for y in range(self.dim_y):
+            for x in range(self.dim_x):
+                if horizontal:
+                    g_new.set((self.dim_x-1-x, y), self.get((x, y)))
+                else:
+                    g_new.set((x, self.dim_y-1-y), self.get((x, y)))
+        return g_new
+
+    def find_one(g, val):
+        for y in range(g.dim_y):
+            for x in range(g.dim_x):
+                if g.get((x, y)) == val:
+                    return (x, y)
+        return None
+
+    def find_all(g, val):
+        positions = []
+        for y in range(g.dim_y):
+            for x in range(g.dim_x):
+                if g.get((x, y)) == val:
+                    positions.append((x, y))
+        return positions
+
+    def val_to_string(self, len=1):
+        g = self.copy()
+        for p in g.all_pos():
+            g.set(p, f"{g.get(p):{len}}")
+        return '\n'.join(''.join(row) for row in g._rows)
+    
     def __str__(self):
         return '\n'.join(''.join(row) for row in self._rows ) 
         
@@ -128,6 +170,9 @@ if __name__ == '__main__' :
     assert g2.get((5,5)) == '.'
     assert g2.get((1,0)) == '#'
     g2.set(pos, '=')
+    g2.set((2,1), '=')
+    assert g2.find_one('=') == pos
+    assert g2.find_all('=') == [pos, (2,1)]
     g3 = g2.copy()
     g3.set(pos, 'X')
     assert g2.get(pos) == '='
@@ -137,5 +182,11 @@ if __name__ == '__main__' :
     assert g3.at_is(pos, 'X')
     assert not g3.at_is(pos, '=')
     #print(g3);
+
+    g_rotated = g2.rotate(clockwise=True)
+    assert g_rotated.get((g2.dim_y-1, 0)) == g2.get((0, 0))
+    # print(g2)
+    # print()
+    # print(g_rotated)
 
 
