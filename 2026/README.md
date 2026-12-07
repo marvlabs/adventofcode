@@ -22,6 +22,10 @@ Run `python3 2026.py all stat` to run the puzzles and print the below statistics
        ---------------------------------------------------------------------------------------------------------------------------------------
        2026-01 Day 1: Dusty Shed - Elvelist counting                     0.001s   D1  0:07    0.000s   List Counter & reduce
        2026-02 Day 2: Fulminating Farmland - Robowalk optimization       0.000s   D1  0:20    0.000s   Index, sort with custom order
-       2026-03 Day 03: Foggy Forest - rotated squares                    0.001s   D2  0:40    0.366s   Thinking in rotations
+       2026-03 Day 03: Foggy Forest - rotated squares                    0.001s   D2  0:40    0.352s   Thinking in rotations
+       2026-04 Day 04: Perilous Pier - barcode pattern creation          0.000s   D2  0:45    0.055s   spaced thinking?
+       2026-05 Day 05: Rhythmic Factory - mash these buttons!            0.007s   D2  1:00    0.010s   lambda closures!
+       2026-06 Day 06: Obscured Airfield - puzzle-fill the numbers       0.000s   D2  1:00    0.005s   sometimes tedious works
+       2026-07 Day 07: Lava Flows - follow the instructions              0.013s   D3  3:00    0.099s   Resort to solver sucks
        ---------------------------------------------------------------------------------------------------------------------------------------
-       Advent of Code 2026 Total:   work 1h7m,   runtime 0 seconds
+       Advent of Code 2026 Total:   work 6h52m,   runtime 0 seconds

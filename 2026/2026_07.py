@@ -1,17 +1,15 @@
 #!python3
 '''AoC 2026 Day 07'''
 import z3
-
-#from grid import Grid
 #############
 CONFIG = {
    'year'          :   '2026',
    'day'           :   '07',
    'url'           :   'https://adventofcode.com/2026/day/07',
-   'name'          :   "Day 07: Lava Flows - ",
-   'difficulty'    :   'Dx',
-   'learned'       :   '',
-   't_used'        :   '',
+   'name'          :   "Day 07: Lava Flows - follow the instructions",
+   'difficulty'    :   'D3',
+   'learned'       :   'Resort to solver sucks',
+   't_used'        :   '180',
    'result_p1'     :   '11331,11094',
    'result_p2'     :   '19932,13975',
 }
