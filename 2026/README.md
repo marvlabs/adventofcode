@@ -7,9 +7,11 @@ Run `python3 2026.py all stat` to run the puzzles and print the below statistics
 
 ## Notes
 - Inputs in `input/<day>.txt` and stats are kept in `2026_stat.json` by the framework
-- Animated solutions: XXX `2026_04_anim.py`, `2026_09_anim.py`
+- Day 07 uses Z3 solver
+- Animated solutions: XXX `2026_xx_anim.py`, ... (none yet)
 - The animations use pygame  
-  install if necessary  
+
+Install dependencies if necessary  
   ```
   python -m venv .venv   
   source .venv/bin/activate
@@ -27,5 +29,6 @@ Run `python3 2026.py all stat` to run the puzzles and print the below statistics
        2026-05 Day 05: Rhythmic Factory - mash these buttons!            0.007s   D2  1:00    0.010s   lambda closures!
        2026-06 Day 06: Obscured Airfield - puzzle-fill the numbers       0.000s   D2  1:00    0.005s   sometimes tedious works
        2026-07 Day 07: Lava Flows - follow the instructions              0.013s   D3  3:00    0.099s   Resort to solver sucks
+       2026-08 Day 08: Word Pass - looong password algorithm             0.643s   D3  2:00    0.774s   Backwards thinking, off by what?
        ---------------------------------------------------------------------------------------------------------------------------------------
-       Advent of Code 2026 Total:   work 6h52m,   runtime 0 seconds
+       Advent of Code 2026 Total:   work 8h52m,   runtime 0 seconds
