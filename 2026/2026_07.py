@@ -8,7 +8,7 @@ CONFIG = {
    'url'           :   'https://adventofcode.com/2026/day/07',
    'name'          :   "Day 07: Lava Flows - follow the instructions",
    'difficulty'    :   'D3',
-   'learned'       :   'Resorting to solver sucks',
+   'learned'       :   'Resorting to solver sucks, but is also cool?',
    't_used'        :   '180',
    'result_p1'     :   '11331,11094',
    'result_p2'     :   '19932,13975',
@@ -31,6 +31,14 @@ D is between E and B
 },
 ]
 #################
+# First approach: build instruction list and apply iteratively to find all possibles. Works for p1
+# P2... not so much. Checked input data and
+# - extended instruction set with reverse relations for relative and between types
+# - tried to add equal type instructions for additional constraints
+# Not good enough.
+# Ultimately resorted to using Z3 solver for part 2, pouring in all orinal instructions as constraints.
+# This immediately spits out p2
+
 
 # Create all instructions into a list
 # Also create 'reverse' instructions for relative and between types
@@ -142,7 +150,7 @@ def find_equal_instructions(instructions):
 def xv(name): return z3.Real(f'X_{name}')
 def yv(name): return z3.Real(f'Y_{name}')
 
-# Create solver equations for the instruction list
+# Create solver equations from the instruction list
 def generate_solver(instructions):
     S = z3.Solver()
     for instr in instructions:
@@ -162,7 +170,7 @@ def generate_solver(instructions):
             b = instr['ref2']
             S.add(xv(name) == (xv(a) + xv(b)) / 2)
             S.add(yv(name) == (yv(a) + yv(b)) / 2)
-        # The 'derived' instructions would only over-specify the solution and are not strictly necessary for the solver.
+        # The 'derived' instructions would only over-specify the solution and are not necessary for the solver.
         # elif instr['type'] == 'away':
         #     ref1 = instr['ref1']
         #     ref2 = instr['ref2']
@@ -183,7 +191,6 @@ def solve(aoc_input, part1=True, part2=True, attr=None) :
     instructions, all_names = parse_instructions(aoc_input)
     S = generate_solver(instructions)
 
-
     # Create more criteria: deduce equal points from existing instructions
     # ...did help some, but not enoug...
     # equal_points = find_equal_instructions(instructions)
@@ -192,6 +199,7 @@ def solve(aoc_input, part1=True, part2=True, attr=None) :
     #     instructions.append({'id': name1, 'type': 'equal', 'ref': name2})
 
     # Iteratively check all instructions and update locations until no more can be found
+    # Remove instructions for items whose locations have been found
     while found := check_all_instructions(locations, instructions):
         instructions = [instr for instr in instructions if instr['id'] not in found]
         #print(f"Found locations: {len(found)}. Remaining instructions: {len(instructions)}")
@@ -199,6 +207,7 @@ def solve(aoc_input, part1=True, part2=True, attr=None) :
 
     # This is enough to find the shovel, but unfortunately nothing helped to pinpoint the rest of the locations containing 'X'
     p1_result = f"{locations['SHOVEL'][0]},{locations['SHOVEL'][1]}" if 'SHOVEL' in locations else None
+
 
     # Resorting to Z3 solver to find the remaining locations
     M = S.model()
