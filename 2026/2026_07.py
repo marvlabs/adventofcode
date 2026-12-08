@@ -8,7 +8,7 @@ CONFIG = {
    'url'           :   'https://adventofcode.com/2026/day/07',
    'name'          :   "Day 07: Lava Flows - follow the instructions",
    'difficulty'    :   'D3',
-   'learned'       :   'Resort to solver sucks',
+   'learned'       :   'Resorting to solver sucks',
    't_used'        :   '180',
    'result_p1'     :   '11331,11094',
    'result_p2'     :   '19932,13975',
