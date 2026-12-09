@@ -9,7 +9,7 @@ CONFIG = {
     'name'          :   "Day 08: Word Pass - looong password algorithm",
     'difficulty'    :   'D3',
     'learned'       :   'Backwards works. Off by what? Math beats table lookups',
-    't_used'        :   '120',
+    't_used'        :   '150',
     'result_p1'     :   'shjgrcqwhjqcshqc',
     'result_p2'     :   'csjhwqgrccjgrcsh',
 }

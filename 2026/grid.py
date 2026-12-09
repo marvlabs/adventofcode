@@ -5,6 +5,18 @@ base: (x,y) tuples for coordinates
 _DIR4 = { 'E' : (1,0), 'S' : (0,1), 'W' : (-1,0), 'N' : (0,-1), }
 _DIR8 = _DIR4.copy()
 _DIR8.update({ 'NE' : (1,-1), 'NW' : (-1,-1), 'SE' : (1,1), 'SW' : (-1,1), })
+_REVERSE_DIR = {
+    'N': 'S',
+    'S': 'N',
+    'E': 'W',
+    'W': 'E',
+    'NE': 'SW',
+    'NW': 'SE',
+    'SE': 'NW',
+    'SW': 'NE',
+}
+def reverse_dir(dir):
+    return _REVERSE_DIR[dir]
 
 def go(dir) :
     return _DIR8[dir]
@@ -90,6 +102,8 @@ class Grid:
     def neighbour_pos(self, pos):
         return { dir: step(pos, dir) for dir in _DIR8.keys() }
 
+    def neighbour90_pos(self, pos):
+        return { dir: step(pos, dir) for dir in _DIR8.keys() }
 
     def rotate(self, clockwise=True):
         g_new = Grid(self.dim_y, self.dim_x)
@@ -125,6 +139,9 @@ class Grid:
                 if g.get((x, y)) == val:
                     positions.append((x, y))
         return positions
+
+    def mapped(self, mapping):
+        return '\n'.join(''.join(mapping[c] if c in mapping else c for c in row) for row in self._rows ) 
 
     def val_to_string(self, len=1):
         g = self.copy()
