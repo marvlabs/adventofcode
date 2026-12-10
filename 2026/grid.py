@@ -103,7 +103,7 @@ class Grid:
         return { dir: step(pos, dir) for dir in _DIR8.keys() }
 
     def neighbour90_pos(self, pos):
-        return { dir: step(pos, dir) for dir in _DIR8.keys() }
+        return { dir: step(pos, dir) for dir in _DIR4.keys() }
 
     def rotate(self, clockwise=True):
         g_new = Grid(self.dim_y, self.dim_x)

@@ -6,9 +6,9 @@ CONFIG = {
     'day'           :   'xx',
     'url'           :   'https://adventofcode.com/2026/day/xx',
     'name'          :   "Day xx: ",
-    'difficulty'    :   'Dx',
-    'learned'       :   '',
-    't_used'        :   '',
+    'difficulty'    :   'D0',
+    'learned'       :   '-',
+    't_used'        :   '0',
     'result_p1'     :   None,
     'result_p2'     :   None,
 }

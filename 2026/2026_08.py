@@ -68,15 +68,13 @@ assert nr_of_additions_needed(55) == 10
 assert nr_of_additions_needed(56) == 11
 ###
 
-# Given an index, return the iteration which produced the character and the offset within that iteration.
-def idx_to_iteration_and_offset(idx, seed_offset):
+
+# Given an index, 
+# - first get the iteration which produced the character and the offset within that iteration,
+# - then back-track where the character came from in the previous iteration from the place in the current iteration.
+def idx_backtrack(idx, seed_offset):
     iteration = nr_of_additions_needed(idx+1 - seed_offset)
     offset = idx - sum_of_natural_numbers(iteration-1) - seed_offset
-    return iteration, offset
-
-# Given an index, back-track where the character came from in the previous iteration from the place in the current iteration.
-def idx_to_lastidx(idx, seed_offset):
-    iteration, offset = idx_to_iteration_and_offset(idx, seed_offset)
     last_idx = iteration + iteration - offset - 2
     return last_idx
 
@@ -101,7 +99,7 @@ def solve(aoc_input, part1=True, part2=True, attr=None) :
     for idx in range(target_start, target_start + password_length):
         # Backtrack the needed character to the seed they came from
         while idx >= seed_offset:
-            last_idx = idx_to_lastidx(idx, seed_offset)
+            last_idx = idx_backtrack(idx, seed_offset)
             idx = last_idx
         p2_result += seed[idx]
 
