@@ -1,17 +1,15 @@
 #!python3
 '''AoC 2026 Day 10'''
-from os import path
-
-from grid import _DIR4, Grid, reverse_dir, step
+from grid import _DIR4, Grid, step
 #############
 CONFIG = {
     'year'          :   '2026',
     'day'           :   '10',
     'url'           :   'https://adventofcode.com/2026/day/10',
-    'name'          :   "Day 10: Icy Expanse",
-    'difficulty'    :   'D0',
-    'learned'       :   'BFS',
-    't_used'        :   '40', # p1
+    'name'          :   "Day 10: Icy Expanse - Parallel Robot Walk",
+    'difficulty'    :   'D3',
+    'learned'       :   'BFS & A* ... with not easy node management',
+    't_used'        :   '180',
     'result_p1'     :   74370816000,
     'result_p2'     :   1357600200,
 }
@@ -47,9 +45,13 @@ TESTS = [
 #########################
 ''',
         'p1' : 28*36*48, #48384,
-        'p2' : None# 21*16*32,
+        'p2' : 21*16*34,
 },
 ]
+#################
+# P1: BFS: Walk all paths step by step until shelter
+# P2: Needs A* for multi-robot pathfinding. Use all robo postions as node. Use max robo-to-shelter distance as heuristic for the group
+#     Rather slow due to the Grid implementation. Could be much faster using only tuples or even numbers like y*1000+x for positions. (Moves are simple additions, lookups are cheap)
 #################
 CRYSTAL = '#'
 PATH = '.'
@@ -78,7 +80,7 @@ def robo_to_shelter(lake, robot_pos):
     return None
 
 
-# Walk all robots of a lake region to their shelters, return a dictionary of their paths (can be used in p2 :-)
+# Walk all robots of a lake region to their shelters, return a dictionary of their paths
 def compute_robos(lake):
     region_robots = { pos: '' for pos in lake.all_pos() if lake.get(pos) == ROBOT}
     for robot_pos in region_robots:
@@ -97,101 +99,77 @@ def compute_robos(lake):
 # Part 2: All robots walk in parallel.
 # Try an A* approach: Store their positions and paths to priority queue for A* search
 # - Have all robots' positions as key for the current node
-# - Track the 'known' path for every robot: remove a DIR if it leads into this robots direction, add it (reversed) if it moves away, ignore if it doesn't move the robot
-# - Cost is the max path length among all robots
-# - Node has robots' positions and their known paths
+# - (Track the 'known' path for every robot: remove a DIR if it leads into this robots direction, add it (reversed) if it moves away, ignore if it doesn't move the robot)
+# - Cost is the max path length to shelter among all robots
+# - Node has robots' positions
+
+# Optimization: use a table of all positions an their distance to shelter in the labyrinth, instead of tracking the paths of the robots
+# 180s -> 160s
+def all_distances_to_shelter(lake):
+    shelters = [pos for pos in lake.all_pos() if lake.get(pos) == SHELTER]
+    dist = 0
+    distances = { pos: dist for pos in shelters }
+    next_positions = [ step(pos, dir) for pos in shelters for dir in _DIR4 if lake.get(step(pos, dir)) != CRYSTAL and step(pos, dir) not in distances  ]
+    while next_positions:
+        dist += 1
+        new_next_positions = []
+        for pos in next_positions:
+            distances[pos] = dist
+            new_next_positions.extend( step(pos, dir) for dir in _DIR4 if lake.get(step(pos, dir)) != CRYSTAL and step(pos, dir) not in distances )
+        next_positions = new_next_positions
+    return distances
 
 def node_key(positions) : return tuple(sorted(positions))
 
+# A* search:
 def parallel_walk(lake, robos):
+    # heuristic optimiztion table
+    distances = all_distances_to_shelter(lake)
 
     # Where we'd like to end up: all robots on shelter positions
-    target_key = node_key( [pos for pos in lake.all_pos() if lake.get(pos) == SHELTER ] )
+    target_node = node_key( [pos for pos in lake.all_pos() if lake.get(pos) == SHELTER ] )
 
     start_node = {
         'positions': [ pos for pos in robos ],
-        'dir' : '',
+        'path': '',
+        'heuristic': max( [distances[pos] for pos in robos]),
+        'cost': 0,
+        'parent': None
     }
-    start_node['paths'] = [ robos[pos] for pos in robos ]
-    start_node['heuristic'] = max(len(path) for path in robos.values())
-    start_node['cost'] = 0
-    start_node['parent'] = None
 
     open_list = { node_key(start_node['positions']): start_node }
     closed_list = {}
 
     while open_list:
-        cheapest_key = min(open_list, key=lambda k: (open_list[k]['cost'] + open_list[k]['heuristic'])*1000 + open_list[k]['heuristic'] )
-        current_node = open_list.pop(cheapest_key)
+        # Optimization: add tie-breaker to prefer nodes with smaller heuristic in case of equal cost+heuristic : 270s -> 180s
+        current_key = min(open_list, key=lambda k: (open_list[k]['cost'] + open_list[k]['heuristic'])*1000 + open_list[k]['heuristic'] )
+        current_node = open_list.pop(current_key)
 
-        key = node_key(current_node['positions'])
+        if current_key == target_node:
+            return current_node['path']
 
-        if key == target_key:
-            return walk_back(current_node)
+        closed_list[current_key] = current_node
+        cost = current_node['cost'] + 1
 
-        closed_list[key] = current_node
-        # if len(closed_list) % 1000 == 0:
-        #     print(f"Visisted positions: {len(closed_list)}, open: {len(open_list)}")
+        for dir in _DIR4.keys():
+            next_positions = [ step(pos, dir) if lake.get(step(pos, dir)) != CRYSTAL else pos for pos in current_node['positions']  ]
+            next_key = node_key(next_positions)
 
-        for dir in possible_dir_all_robots(lake, current_node['positions']):
-            cost = current_node['cost'] + 1
-            positions = []
-            paths = []
-            for pos, path in zip(current_node['positions'], current_node['paths']):
-                if lake.get(step(pos, dir)) != CRYSTAL:
-                    positions.append(step(pos, dir))
-                    if path and path[0] == dir:
-                        paths.append(path[1:])
-                    else:
-                        paths.append(reverse_dir(dir)+path)
-                else:
-                    positions.append(pos)
-                    paths.append(path)
-
-
-            next_key = node_key(positions)
             if next_key in closed_list: continue
             if next_key in open_list and open_list[next_key]['cost'] <= cost: continue # already found cheaper way here
 
-
             open_list[next_key] = {
-                'positions': positions,
-                'dir': dir,
+                'positions': next_positions,
                 'parent': current_node,
+                'path': current_node['path'] + dir,
                 'cost': cost,
-                'paths': paths,
-                'heuristic': max(len(path) for path in paths)
+                'heuristic': max( [distances[pos] for pos in next_positions])
             }
 
-    # If we reach here, no path was found
+    # If we reach this, no path was found
     return None
 
-
-
-
-def possible_dir_all_robots(lake, positions):
-    possible_dirs = []
-    for dir in _DIR4.keys():
-        for pos in positions:
-            if lake.get(step(pos, dir)) != CRYSTAL:
-                possible_dirs.append(dir)
-                break
-    return possible_dirs
-
-
-def walk_back(node):
-    path = []
-    while node:
-        path.append(node['dir'])
-        node = node['parent']
-    return "".join(path[::-1])
-
-
-
-
 ###################
-
-
 def solve(aoc_input, part1=True, part2=True, attr=None):
     regions = aoc_input.split("\n\n")
 
@@ -204,12 +182,9 @@ def solve(aoc_input, part1=True, part2=True, attr=None):
         p1_result = p1_result * region_result
 
         #paint_paths(lake, robos)
-        print(lake)
-        all_paths = parallel_walk(lake, robos)
-        print (f"ALL ROBOTS PATHS: {all_paths}")
-        p2_result = p2_result * len(all_paths)
-
-
+        #print(lake)
+        parallel_path = parallel_walk(lake, robos)
+        p2_result = p2_result * len(parallel_path)
 
     return p1_result, p2_result
 

@@ -24,12 +24,13 @@ Install dependencies if necessary
        ---------------------------------------------------------------------------------------------------------------------------------------
        2026-01 Day 1: Dusty Shed - Elvelist counting                     0.001s   D1  0:07    0.000s   List Counter & reduce
        2026-02 Day 2: Fulminating Farmland - Robowalk optimization       0.000s   D1  0:20    0.000s   Index, sort with custom order
-       2026-03 Day 03: Foggy Forest - rotated squares                    0.001s   D2  0:40    0.381s   Thinking in rotations
+       2026-03 Day 03: Foggy Forest - rotated squares                    0.001s   D2  0:40    0.390s   Thinking in rotations
        2026-04 Day 04: Perilous Pier - barcode pattern creation          0.000s   D2  0:45    0.055s   spaced thinking?
        2026-05 Day 05: Rhythmic Factory - mash these buttons!            0.007s   D2  1:00    0.010s   lambda closures!
        2026-06 Day 06: Obscured Airfield - puzzle-fill the numbers       0.000s   D2  1:00    0.005s   sometimes tedious works
-       2026-07 Day 07: Lava Flows - follow the instructions              0.012s   D3  3:00    0.095s   Resorting to solver sucks, but is also cool?
+       2026-07 Day 07: Lava Flows - follow the instructions              0.012s   D3  3:00    0.096s   Resorting to solver sucks, but is also cool?
        2026-08 Day 08: Word Pass - looong password algorithm             0.000s   D3  2:30    0.000s   Backwards works. Off by what? Math beats table lookups
-       2026-09 Day 09: Peaceful Parlor - Fix this PCB labyrinth!         0.002s   D3  4:00    0.554s   Closed loop detection can be too much
+       2026-09 Day 09: Peaceful Parlor - Fix this PCB labyrinth!         0.002s   D3  4:00    0.564s   Closed loop detection can be too much
+       2026-10 Day 10: Icy Expanse - Parallel Robot Walk                 0.078s   D3  3:00  167.147s   BFS & A* ... with not easy node management
        ---------------------------------------------------------------------------------------------------------------------------------------
-       Advent of Code 2026 Total:   work 13h22m,   runtime 0 seconds
+       Advent of Code 2026 Total:   work 16h22m,   runtime 167 seconds
