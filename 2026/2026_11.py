@@ -5,17 +5,17 @@ CONFIG = {
     'year'          :   '2026',
     'day'           :   '11',
     'url'           :   'https://adventofcode.com/2026/day/11',
-    'name'          :   "Day 11: Sprawling Warehouse",
-    'difficulty'    :   'D0',
-    'learned'       :   '-',
-    't_used'        :   '10', # p1
+    'name'          :   "Day 11: Sprawling Warehouse - reverse programs",
+    'difficulty'    :   'D3',
+    'learned'       :   'Ranges. F"*çing Ranges again!',
+    't_used'        :   '300',
     'result_p1'     :   13651832,
     'result_p2'     :   142616960451768,
 }
 #############
 TESTS = [
  {
-        'name'  : 'test-1',
+        'name'  : 'testprogram',
         'input' : '''acc = acc + 48 if acc < 460
 acc = 1538 - acc
 acc = 2109 - acc if acc > 1055
@@ -43,9 +43,16 @@ acc = acc + -359
 #           Need: range groups. Every backwards-if instructions can split existing ranges into multiple sub-ranges.
 #           Keep track of those and compute the range-space for the number of possible input values.
 #           -> WORKS. But sloooow at the moment, 450s. 
+#      Culprit for slooownes: the range consolidation used insert / remove operations which are costly for large lists.
+#      OPTIMIZED: Trust the sorted order and append ranges or merge to last entry directly if overlapping.
+#      -> 200ms !
 ###
 INPUT = 2026
 
+# Rather elaborate:
+# - Create a lambda function for each instruction
+# - For P2 create a reverse function which takes a range and back-translates into possibly multiple input ranges
+#   (This took me a looong time to get right, with lots of scribbling on grid paper :-)
 def parse(lines):
     program = []
     reverse = []
@@ -98,7 +105,6 @@ def parse(lines):
                     bound_1 = value - r[0]
                     bound_2 = value - r[1]
                     if min(bound_1, bound_2) < limit:
-                        #ranges.add(tuple(sorted((min(bound_1, bound_2), min(max(bound_1, bound_2), limit -1)))))
                         ranges.add((min(bound_1, bound_2), min(max(bound_1, bound_2), limit -1) ))
                     return ranges
                 reverse.append(reverse_func)
@@ -112,7 +118,6 @@ def parse(lines):
                     bound_1 = value - r[0]
                     bound_2 = value - r[1]
                     if (max(bound_1, bound_2) > limit):
-                        #ranges.add(tuple(sorted((max(min(bound_1, bound_2), limit +1), max(bound_1, bound_2)))))
                         ranges.add((max(min(bound_1, bound_2), limit +1), max(bound_1, bound_2)))
                     return ranges
                 reverse.append(reverse_func)
@@ -121,63 +126,43 @@ def parse(lines):
     return program, reverse
 
 
-def run(program, acc, _):
-    for instr in program:
-        acc = instr(acc)
+def run(program, acc):
+    for instruction in program:
+        acc = instruction(acc)
     return acc
 
 
-def consolidate_ranges(ranges):
-    consolidated = []
+def merge_ranges(ranges):
+    merged = []
     for r in sorted(ranges):
-        min_r, max_r = r
-        merged = False
-        for c in consolidated:
-            min_c, max_c = c
-            if (min_r-1 <= max_c and max_r+1 >= min_c) :#or (min_c-1 <= max_r and max_c+1 >= min_r ):
-                consolidated.remove(c)
-                consolidated.append((min(min_r, min_c), max(max_r, max_c)))
-                merged = True
-                #print(f"Merged {r} into {c} -> {(min(min_r, min_c), max(max_r, max_c))}")
-                break
-        if not merged:
-            consolidated.append(r)
-    
-    #print(f"Consolidated: {len(ranges)} -> {len(consolidated)}")
-    return consolidated
+        if merged and r[0] <= merged[-1][1] + 1:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], r[1]))
+        else:
+            merged.append(r)
+    return merged
 
 
-
-def run_reverse(reverse, acc, _):
+def run_reverse(reverse, acc):
     ranges = [(acc, acc)]
-    count = 1
 
-    for instr in reverse:
-        print(f"Processing instruction: {count} with {len(ranges)} ranges")
-        # for i in range(len(ranges)-1):
-        #     if ranges[i][1] == ranges[i+1][0]-1:
-        #         print(f"Overlapping ranges: {ranges[i]} and {ranges[i+1]}")
-        count += 1
+    for instruction in reverse:
         new_ranges = []
         for r in ranges:
-            res = instr(r)
-            new_ranges.extend(res)
-
+            new_ranges.extend(instruction(r))
         if len(ranges) != len(new_ranges):
-            ranges = consolidate_ranges(new_ranges)
+            ranges = merge_ranges(new_ranges)
         else:
             ranges = new_ranges
-        
-        #ranges = consolidate_rules(new_ranges)
-        #ranges = list(new_ranges)
     return ranges
 
 
 def solve(aoc_input, part1=True, part2=True, attr=None) :
     program, reverse = parse(aoc_input.splitlines())
-    p1_result = run(program, INPUT, aoc_input.splitlines())
+    
+    p1_result = run(program, INPUT)
+    
     p2_result = 0
-    ranges = run_reverse(reverse, INPUT, aoc_input.splitlines())
+    ranges = run_reverse(reverse, INPUT)
     for r in ranges:
         p2_result += r[1] - r[0] + 1
 
@@ -269,3 +254,45 @@ if __name__ == '__main__' :
 #         consolidated = vetted_rules
 
 #     return consolidated
+
+
+# def consolidate_ranges(ranges):
+#     consolidated = []
+#     for r in sorted(ranges):
+#         min_r, max_r = r
+#         merged = False
+#         for c in consolidated:
+#             min_c, max_c = c
+#             if (min_r-1 <= max_c and max_r+1 >= min_c) :#or (min_c-1 <= max_r and max_c+1 >= min_r ):
+#                 consolidated.remove(c)
+#                 consolidated.append((min(min_r, min_c), max(max_r, max_c)))
+#                 merged = True
+#                 #print(f"Merged {r} into {c} -> {(min(min_r, min_c), max(max_r, max_c))}")
+#                 break
+#         if not merged:
+#             consolidated.append(r)
+    
+#     #print(f"Consolidated: {len(ranges)} -> {len(consolidated)}")
+#     return consolidated
+
+# def consolidate_ranges(ranges):
+#     consolidated = []
+#     for r in sorted(ranges):
+#         insert_range(consolidated, r)
+    
+#     #print(f"Consolidated: {len(ranges)} -> {len(consolidated)}")
+#     return consolidated
+
+# def insert_range(consolidated, r):
+#     min_r, max_r = r
+#     merged = False
+#     for c in consolidated:
+#         min_c, max_c = c
+#         if (min_r-1 <= max_c and max_r+1 >= min_c) :#or (min_c-1 <= max_r and max_c+1 >= min_r ):
+#             consolidated.remove(c)
+#             consolidated.append((min(min_r, min_c), max(max_r, max_c)))
+#             merged = True
+#             #print(f"Merged {r} into {c} -> {(min(min_r, min_c), max(max_r, max_c))}")
+#             break
+#     if not merged:
+#         consolidated.append(r)
