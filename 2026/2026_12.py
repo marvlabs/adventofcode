@@ -1,6 +1,6 @@
 #!python3
 '''AoC 2026 Day 12'''
-from grid import _DIR4, Grid, step, reverse_dir
+from grid import Grid, step, reverse_dir
 #############
 CONFIG = {
     'year'          :   '2026',
@@ -81,13 +81,43 @@ Room "2":
 },
 ]
 #################
+# One of the coolest puzzles yet! Solving a maze with 3.5b side lenght, consisting of recursively expanded rooms, yeah.
+# Starting with analyzing the lowest level rooms and 'solving' them with normal BFS to get all possible traversals from all doors,
+# then 'test' deploying the next higher level, we find that:
+# - doors with possible traversals are always at the middle of each side, now named 'W', 'N', 'S', 'E'
+# - rooms 'stick' to their traffic shaping patterns.
+# -> we can build up from the lowest level, creating meta-room rules out of the analyzed traversal data of the sub-rooms
+#
+# Implementation:
+#
+# Each named room holds input map and template and generated Grid representations.
+# Analyzed data for every room on each level will contain:
+# - doors: available entries {'E', 'W', 'N', 'S'}
+# - dirs:  workable traversal directions with associated costs, i.e. {'WE': 1232, 'EW': 1232}, out of all possible combinations ('WE', 'EW', 'WN', 'NW', 'WS', 'SW', 'EN', 'NE', 'ES', 'SE', 'NS', 'SN')
+# The rooms shape the traffic flow within the labyrinth, determining which paths are viable and how traversal costs accumulate.
+# Some are 'blockers' like '9' in the test input: no path leads through them.
+# Some only allow traversal between specific pairs of doors. If entering from West, you can only exit South, and if entering Nord, you can only exit East like room 't'.
+# When exploding rooms one level, they seem to keep these properties. Of course the cost for the transversal goes up, as all sub-rooms accumulate.
+#
+# This could be used to optimized path finding a bit, but I opted for the general approach:
+# - BFS Analyze the lowest exploded map for each room type, creating the base layer data for each room (possible traversals and associated cost)
+# - Go up an iterations and analyze all rooms which now consist of 'tiles' of lower-level rooms:
+#   -> Run a Dijkstra path finding from every door to find all reachable exits and their cost by
+#      - entering the meta room at every door (half way on each side)
+#      - Dijkstra-walk the grid with the constraint that we only can exit a tile in certain directions
+#      - making sure that the next possible node is passable from where we come
+#      - keeping track of the accumulated cost for priorization
+#   This gives us the possible traversals of all level-1 rooms.
+# - Repeat: go up to level 8. We than have level 8 tiles with traversals and cost.
+# - Finally: Run level 9 for room 'T' and return the traversal result WE.
+#   (Running one search from W to E would be enough, but the analysis is already there...) 
+#################
 WALL = '#'
 FLOOR = '.'
 RECURSION = 8
 
-
 ###################
-# Mundane analysis
+# Mundane analysis (evey step counts as one)
 
 # Walk a mundane deployed room from a door to find all reachable exits and their cost
 def bfs_mundane_from_door(room, door_pos, pos_to_door):
@@ -153,17 +183,10 @@ def deploy_room(rooms, room_name):
 ###################
 
 ###################
-# Dijkstra for doors on a level
-
-
-
+# Dijkstra for doors on a level: each step has specific cost
+# Return a set of reachable exits and their cost from the given door and direction like {('E', 894), ('S', 820), ('N', 840)}
 nkey = lambda node : str(node['pos']) + node['dir']
-nstr = lambda node : f'{node["pos"]} {node["dir"]} {node["cost"]}'
-
-
-
 def dijkstra_door_for_level(rooms, maze, door_pos, initial_dir, pos_to_door, level_below):
-
     start_node = { 'pos' : door_pos, 'dir' : initial_dir , 'cost' : 0 }
     visited = {}
     unvisited = [start_node]
@@ -180,39 +203,39 @@ def dijkstra_door_for_level(rooms, maze, door_pos, initial_dir, pos_to_door, lev
 
         if node_key in visited : # We've already visited this node. This path cannot be cheaper. It could be the same cost -> We don't care in this case
             continue
-        visited[node_key] = node
 
+        visited[node_key] = node
         tile_name = maze.get(node['pos'])
         tile_pos = node['pos']
         tile_dir = node['dir']
 
-        #print(f"Visiting tile: {tile_pos}, tile name: {tile_name}, from direction: {node['dir']}, cost: {node['cost']}. Tile has valid dirs: {list(level_below[tile_name]['dirs'].keys())}")
-
-
+        # Exit check:
         if tile_pos != door_pos and tile_pos in pos_to_door:
             # We came onto a door from dir: Check whether we can exit it
             wanted_dir = tile_dir +  pos_to_door[tile_pos]
             if wanted_dir in level_below[tile_name]['dirs'].keys() :
                 exits.add((pos_to_door[tile_pos], node['cost'] + level_below[tile_name]['dirs'][wanted_dir]) )
 
-
+        # What are possible moves from this tile given the incoming direction
         for d in [ d for d in level_below[tile_name]['dirs'].keys() if d[0] == tile_dir]:
-            #print(f"Tile: {node['pos']} {tile_name}, Direction: {d}")
             next_tile_pos = step(tile_pos, d[1])
             if not maze.valid(next_tile_pos):
+                # out of bounds
                 continue
             next_tile_name = maze.get(next_tile_pos)
             if not reverse_dir(d[1]) in level_below[next_tile_name]['doors']:
+                # tile won't allow traversal from this direction
                 continue
+
+            # Valid move: keep track of the accumulated cost (current + plus this tile for the used traversal + the step to the next tile)
             next_node = { 'pos' : next_tile_pos, 'dir' : reverse_dir(d[1]), 'cost' : node['cost'] + level_below[tile_name]['dirs'][d] + 1 }
             unvisited.append(next_node)
 
     return exits
 
 
-# Analyze a room: run bfs for each door to find all reachable exits and their cost
+# Analyze a room: run Dijkstra for each door to find all reachable exits and their cost
 def analyze_undeployed_room(rooms, room_name, level):
-    #print(f"Analyzing undeployed room {room_name} at level {level}")
     room = rooms[room_name]
     half = room['template_grid'].dim_x // 2
     full = room['template_grid'].dim_x - 1
@@ -228,7 +251,6 @@ def analyze_undeployed_room(rooms, room_name, level):
     pos_to_door = {p: d for d, p in doors.items()}
 
     result = []
-
     for door_name, door_pos in doors.items():
         exits = dijkstra_door_for_level(rooms, room['template_grid'], door_pos, door_name, pos_to_door, level_below)
         for e in exits:
@@ -237,68 +259,66 @@ def analyze_undeployed_room(rooms, room_name, level):
 
 ###################
 
-
 def solve(aoc_input, part1=True, part2=True, attr=None) :
     p1_result = 0
     p2_result = 0
 
-    rooms_at_level = []
-
+    # Parse input into rooms structure. This will be amended with analyzed room data later
     rooms = {}
     input_chunks = aoc_input.split('\n\n\n')
     for chunks in input_chunks:
         room_parts = chunks.split('\n\n')
         room_name = room_parts[0].split('"')[1]
         rooms[room_name] = {
-            'template': room_parts[1],
-            'template_grid': Grid.from_string(room_parts[1]),
-            'map': room_parts[2],
-            'map_grid': Grid.from_string(room_parts[2]),
+            'template'      : room_parts[1],
+            'template_grid' : Grid.from_string(room_parts[1]),
+            'map'           : room_parts[2],
+            'map_grid'      : Grid.from_string(room_parts[2]),
         }
 
-
-
+    # Analyze lowest 'mundane' level (level 0) for each room
     for room_name, room in rooms.items():
-        #print(f"Analyzing room {room_name}")
-        if True:
-            #print(f" Analyzing room mundane {room_name}")
-            r = room['map_grid']
-            #print(room['map_grid'])
-            result_mundane = analyze_deployed_mundane_room(room['map_grid'])
-            tile = {}
-            tile['dirs'] = { dir: cost for dir, cost in result_mundane }
-            tile['doors'] = set( [ con[0] for con, _ in result_mundane ] )
-            #print(tile)
-            rooms[room_name][0] = tile
+        r = room['map_grid']
+        result_mundane = analyze_deployed_mundane_room(room['map_grid'])
+        tile = {
+            'dirs': { dir: cost for dir, cost in result_mundane },
+            'doors': set( [ con[0] for con, _ in result_mundane ] )
+        }
+        rooms[room_name][0] = tile
 
-        if False:
-            print(f" Analyzing deployed rec-1 room {room_name}")
-            r = deploy_room(rooms, room_name)
-            result_rec1 = analyze_deployed_mundane_room(r)
-            tile = {}
-            tile['dirs'] = { dir: cost for dir, cost in result_rec1 }
-            tile['doors'] = set( [ con[0] for con, _ in result_rec1 ] )
-            #print(exits_rec1, result_rec1)
-            rooms[room_name]['1-TEST'] = tile
-            #print(r)
-            print(f" room {room_name} : {room}")
-
+    # Build up all level information until L8
     for level in range (1, RECURSION+1):
         for room_name, room in rooms.items():
             result = analyze_undeployed_room(rooms, room_name, level)
-            #print(f" Room {room_name} at level {level} analysis result: {result}")
-            tile = {}
-            tile['dirs'] = { dir: cost for dir, cost in result}
-            tile['doors'] = set( [ con[0] for con, _ in result ] )
+            tile = {
+                'dirs': { dir: cost for dir, cost in result },
+                'doors': set( [ con[0] for con, _ in result ] )
+            }
             rooms[room_name][level] = tile
 
+    ###########
+    # VERIFICATION for our level-1 room analysis: Do we get the same result when actually deploying the rooms for one level up?
+    # This is feasible for level-1 rooms, sidelength < 100, BFS manageable. Not needed in normal run
+    # if __name__ == '__main__':
+    #     print(f"VERIFICATION: Deploy level-1 rooms and check against computed analysis")
+    #     for room_name, room in rooms.items():
+    #         r = deploy_room(rooms, room_name)
+    #         result_rec1 = analyze_deployed_mundane_room(r)
+    #         tile = {
+    #             'dirs': { dir: cost for dir, cost in result_rec1 },
+    #             'doors': set( [ con[0] for con, _ in result_rec1 ] )
+    #         }
+    #         rooms[room_name]['1-TEST'] = tile
+    #         if rooms[room_name]['1-TEST'] != rooms[room_name][1]:
+    #             print(f"  Mismatch in room {room_name} at level 1: computed {rooms[room_name][1]}, deployed {rooms[room_name]['1-TEST']}")
+    #         else:
+    #             print(f"  Match in room {room_name} at level 1: OK")
+    ###########
 
-    result = analyze_undeployed_room(rooms, 'T', 9)
-    #print(f" Room T at level 9 analysis result: {result}")
-    p1_result = result[0][1]
+    result_T9 = analyze_undeployed_room(rooms, 'T', 9)
+    p1_result = result_T9[0][1]
 
     return p1_result, p2_result
-
 
 #############
 if __name__ == '__main__' :

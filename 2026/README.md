@@ -32,6 +32,7 @@ Install dependencies if necessary
        2026-08 Day 08: Word Pass - looong password algorithm             0.000s   D3  2:30    0.000s   Backwards works. Off by what? Math beats table lookups
        2026-09 Day 09: Peaceful Parlor - Fix this PCB labyrinth!         0.002s   D3  4:00    0.554s   Closed loop detection can be too much
        2026-10 Day 10: Icy Expanse - Parallel Robot Walk                 0.075s   D3  3:00  161.185s   BFS & A* ... with not easy node management
-       2026-11 Day 11: Sprawling Warehouse - reverse programs            0.000s   D3  5:00    0.209s   Ranges. F"*çing Ranges again!
+       2026-11 Day 11: Sprawling Warehouse - reverse programs            0.000s   D3  5:00    0.233s   Ranges. F"*çing Ranges again!
+       2026-12 Day 12: Unfathomable Workshop - TRULY large labyrinth     0.001s   D3  5:00    0.325s   Dijkstra strange constraints and stranger thinking
        ---------------------------------------------------------------------------------------------------------------------------------------
-       Advent of Code 2026 Total:   work 21h22m,   runtime 161 seconds
+       Advent of Code 2026 Total:   work 26h22m,   runtime 161 seconds
