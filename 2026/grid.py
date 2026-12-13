@@ -93,6 +93,10 @@ class Grid:
     def all_pos(self):
         return ((x,y) for x in range(self.dim_x) for y in range(self.dim_y))
 
+    def all_items(self):
+        return (((x,y),self.get((x,y))) for x in range(self.dim_x) for y in range(self.dim_y))
+
+
     def neighbours(self, pos):
         return { dir: self.get(step(pos, dir)) for dir in _DIR8.keys() }
 
