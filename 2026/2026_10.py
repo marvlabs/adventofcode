@@ -1,6 +1,9 @@
 #!python3
 '''AoC 2026 Day 10'''
+import heapq
+
 from grid import _DIR4, Grid, step
+import cProfile
 #############
 CONFIG = {
     'year'          :   '2026',
@@ -119,9 +122,32 @@ def all_distances_to_shelter(lake):
         next_positions = new_next_positions
     return distances
 
+# # OPTIMIZE: use int based postions with Y rows offset by INT_Y instead of tuples
+# INT_Y = 1000
+# def pos_to_int(pos): return pos[0] + INT_Y * pos[1]
+
+# def all_distances_to_shelter_int(lake):
+#     shelters = [pos for pos in lake.all_pos() if lake.get(pos) == SHELTER]
+#     dist = 0
+#     distances = { pos: dist for pos in shelters }
+#     next_positions = [ step(pos, dir) for pos in shelters for dir in _DIR4 if lake.get(step(pos, dir)) != CRYSTAL and step(pos, dir) not in distances  ]
+#     while next_positions:
+#         dist += 1
+#         new_next_positions = []
+#         for pos in next_positions:
+#             distances[pos] = dist
+#             new_next_positions.extend( step(pos, dir) for dir in _DIR4 if lake.get(step(pos, dir)) != CRYSTAL and step(pos, dir) not in distances )
+#         next_positions = new_next_positions
+#     return distances
+
+
 def node_key(positions) : return tuple(sorted(positions))
 
 # A* search:
+# OPTIMIZATION: add tie-breaker to prefer nodes with smaller heuristic in case of equal cost+heuristic : 270s -> 180s
+# OPTIMIZATION: the list min/key-lambda take a lot of time, as cProfile shows. 
+#               Add a heapq to track the smallest node costs with (cost+heuristic, heuristic as tie-braker, node key)
+#               -> 90x faster, 2s now.
 def parallel_walk(lake, robos):
     # heuristic optimiztion table
     distances = all_distances_to_shelter(lake)
@@ -138,13 +164,15 @@ def parallel_walk(lake, robos):
     }
 
     open_list = { node_key(start_node['positions']): start_node }
+    open_heap = []
+    heapq.heappush(open_heap, (start_node['cost'] + start_node['heuristic'], start_node['heuristic'], node_key(start_node['positions'])))
     closed_list = {}
 
     while open_list:
-        # Optimization: add tie-breaker to prefer nodes with smaller heuristic in case of equal cost+heuristic : 270s -> 180s
-        current_key = min(open_list, key=lambda k: (open_list[k]['cost'] + open_list[k]['heuristic'])*1000 + open_list[k]['heuristic'] )
+        #current_key = min(open_list, key=lambda k: (open_list[k]['cost'] + open_list[k]['heuristic'])*1000 + open_list[k]['heuristic'] )
+        _, _, current_key = heapq.heappop(open_heap)
+        if current_key in closed_list: continue # Check necessary as heap-q might contain stale entry because of previously updated nodes which got lower cost
         current_node = open_list.pop(current_key)
-
         if current_key == target_node:
             return current_node['path']
 
@@ -165,6 +193,7 @@ def parallel_walk(lake, robos):
                 'cost': cost,
                 'heuristic': max( [distances[pos] for pos in next_positions])
             }
+            heapq.heappush(open_heap, (open_list[next_key]['cost'] + open_list[next_key]['heuristic'], open_list[next_key]['heuristic'], next_key))
 
     # If we reach this, no path was found
     return None
@@ -198,4 +227,5 @@ if __name__ == '__main__' :
 
     aoc.init(puzzle)
     aoc.run_tests(puzzle)
+    #cProfile.run('aoc.run_puzzle(puzzle)')
     aoc.run_puzzle(puzzle)
