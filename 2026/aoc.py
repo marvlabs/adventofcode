@@ -133,12 +133,12 @@ def statistics(year) :
     msg =  "Advent of Code 2026                               Tests [run time]  Puzzle [Difficulty, work time, run time]      lessons learned\n"
     msg += "---------------------------------------------------------------------------------------------------------------------------------------\n"
     for day, stat in sorted(STATISTICS.items()) :
-        runtime += int(stat['runtime'])
+        runtime += stat['runtime']
         worktime += int(stat['t_used'])
         t = int(stat['t_used'])
         msg += f"{year}-{stat['day']} {stat['name']:55s} {stat['testtime']:7.3f}s   {stat['difficulty']}  {t//60:d}:{t%60:02d}  {stat['runtime']:7.3f}s   {stat['learned']}\n"
     msg +=  "---------------------------------------------------------------------------------------------------------------------------------------\n"
-    msg += f"Advent of Code 2026 Total:   work {worktime//60}h{worktime%60}m,   runtime {runtime} seconds\n"
+    msg += f"Advent of Code 2026 Total:   work {worktime//60}h{worktime%60}m,   runtime {int(runtime)} seconds\n"
     return msg
 
 def create_readme(year) :    
